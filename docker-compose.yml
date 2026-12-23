@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: bugkstu
+      POSTGRES_PASSWORD: bugkstu
+      POSTGRES_DB: bugkstu
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bugkstu -d bugkstu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://bugkstu:bugkstu@postgres:5432/bugkstu
+      USERS_SERVICE_URL: ${USERS_SERVICE_URL:-https://uadmin.kstu.kg}
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-blackpink}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-change-me}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      BUGS_API_PROXY: http://backend:8000
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
